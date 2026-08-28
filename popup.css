@@ -1,0 +1,358 @@
+/*
+  Tema sistemi — iki görsel yön token olarak yaşıyor:
+  koyu varsayılan "Studio Graphite", açık "Daylight Bench".
+
+  Seçim otomatik: prefers-color-scheme işletim sistemi ayarını takip eder.
+  Manuel geçerş yok (bilinçli karar) — token altyapısı hazır olduğu için
+  ileride eklemek tek bir data-theme niteliği meselesi.
+
+  --c-* ile başlayanlar CANVAS renkleridir; JavaScript bunları buradan okur
+  (ui/curve.js, ui/meter.js). Canvas her iki temada da KOYU kalır: eğri ve
+  spektrumun kontrastı DAW'larda olduğu gibi en yüksek seviyede kalsın.
+*/
+
+:root {
+  /* Studio Graphite */
+  --bg: #14161a;
+  --panel: #1c1f24;
+  --sunk: #101317;
+  --edge: #2f343c;
+  --text: #e8eaec;
+  --dim: #949ba5;
+  --on: #24e07a;
+  --alt: #5aa9ff;
+  --warn: #ff6b5e;
+  --focus: #8ec8ff;
+  --led-off: #2b3038;
+  --r: 4px;
+
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --c-bg: #0f1114;
+  --c-grid: #1f2329;
+  --c-zero: #3d4450;
+  --c-axis: #7c848e;
+  --c-curve: #24e07a;
+  --c-bypass: #4a5058;
+  --c-spec: rgba(36, 224, 122, 0.14);
+  --c-node: #e8eaec;
+  --c-node-sel: #24e07a;
+  --c-node-off: #5a616b;
+  --c-filt: #5aa9ff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    /* Daylight Bench — popup aydınlık sayfaların üstünde açılıyor, koyu panel parlıyor. */
+    --bg: #e6e3dd;
+    --panel: #f4f2ee;
+    --sunk: #dcd8d0;
+    --edge: #c3bfb6;
+    --text: #201f1d;
+    --dim: #5f5a53;
+    --on: #0f7a4f;
+    --alt: #1f5fae;
+    --warn: #b5301f;
+    --focus: #1f5fae;
+    --led-off: #c9c4ba;
+    --r: 3px;
+
+    --c-bg: #1a1c1f;
+    --c-grid: #272b30;
+    --c-zero: #4c535c;
+    --c-axis: #8d949d;
+    --c-curve: #3fd98a;
+    --c-bypass: #575e68;
+    --c-spec: rgba(63, 217, 138, 0.16);
+    --c-node: #f2f0ec;
+    --c-node-sel: #3fd98a;
+    --c-node-off: #666d77;
+    --c-filt: #7cb8ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 760px; margin: 0; padding: 10px 12px 12px;
+  background: var(--bg); color: var(--text);
+  font: 12px/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.brand { flex: none; display: flex; flex-direction: column; gap: 1px; }
+h1 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; }
+.by {
+  font-size: 7px; letter-spacing: .02em;
+  color: var(--dim); white-space: nowrap;
+}
+.site {
+  flex: 1; min-width: 0; padding: 4px 8px; border-radius: var(--r);
+  background: var(--sunk); border: 1px solid var(--edge); color: var(--dim);
+  font-family: var(--mono); font-size: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Eğri + OUT şeridi. Konumlandırma için relative: nokta paneli buraya çıkıyor. */
+.stage { position: relative; display: flex; gap: 8px; margin-top: 8px; }
+
+.curve {
+  display: block; flex: 1; min-width: 0; height: 330px;
+  background: var(--c-bg); border: 1px solid var(--edge); border-radius: var(--r);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, .45);
+  touch-action: none;
+}
+.curve:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- OUT şeridi: metre + üstünde TRIM fader'ı ---- */
+.out {
+  flex: none; width: 46px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 6px 0;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r);
+}
+.fader { position: relative; width: 30px; height: 246px; display: flex; justify-content: center; }
+.meter {
+  width: 12px; height: 100%;
+  background: var(--sunk); border: 1px solid var(--edge);
+  border-radius: calc(var(--r) - 1px);
+}
+
+/*
+  TRIM, metrenin üzerinde bir konsol fader'ı gibi duruyor. Dikey form
+  kontrolleri (writing-mode) Chrome 121+ istiyor, tabanımız 116 — bu yüzden
+  yatay bir range döndürülüyor. Ölçüler sabit olduğu için JS'e gerek yok.
+  Rotasyon -90deg: minimum aşağıda, maksimum yukarıda.
+*/
+.trim {
+  position: absolute; left: 50%; top: 50%;
+  width: 246px; height: 30px; margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  -webkit-appearance: none; appearance: none;
+  background: transparent; cursor: ns-resize;
+}
+.trim::-webkit-slider-runnable-track { height: 30px; background: transparent; border: 0; }
+.trim::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px; height: 26px; margin-top: 2px;
+  border-radius: 2px;
+  background: var(--text); border: 1px solid var(--edge);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+}
+.trim:hover::-webkit-slider-thumb { background: var(--on); }
+.trim:focus-visible { outline: none; }
+.trim:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--focus); }
+
+.trim-val { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+
+/* ---- Noktaya tıklayınca açılan ayar paneli ---- */
+.node-pop {
+  position: absolute; z-index: 5; width: 214px;
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 9px; background: var(--panel);
+  border: 1px solid var(--edge); border-radius: var(--r);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+}
+.node-pop[hidden] { display: none; }
+.node-pop-head { display: flex; align-items: center; gap: 8px; }
+.node-pop-head .cap { flex: 1; }
+.node-pop .ctl > label { width: 12px; }
+
+/* ---- Filtre şekli tuşları (Pro-Q mantığı) ---- */
+.glyphs { display: flex; gap: 4px; }
+.glyph-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center;
+  height: 26px; padding: 0 4px;
+  background: var(--sunk); border: 1px solid var(--edge); border-radius: var(--r);
+  color: var(--dim); cursor: pointer;
+}
+.glyph-btn svg { width: 24px; height: 14px; display: block; }
+.glyph-btn:hover { color: var(--text); border-color: var(--alt); }
+.glyph-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.glyph-btn[aria-pressed="true"] {
+  color: var(--on);
+  border-color: var(--on);
+  background: color-mix(in oklab, var(--on) 16%, var(--panel));
+  /* LED'li tuşlarda olduğu gibi çizgi parlıyor. */
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--on) 65%, transparent));
+}
+
+.glyph-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 20px; color: var(--alt);
+}
+.glyph-badge svg { width: 22px; height: 13px; display: block; }
+
+/* ---- Kompakt seçenek grubu (12 / 24 dB/oct) ---- */
+.segment { display: flex; gap: 4px; }
+.segment button {
+  flex: 1; height: 22px; padding: 0 6px;
+  background: var(--sunk); border: 1px solid var(--edge); border-radius: var(--r);
+  color: var(--dim); font: inherit; font-family: var(--mono); font-size: 10px; cursor: pointer;
+}
+.segment button:hover { color: var(--text); border-color: var(--alt); }
+.segment button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.segment button[aria-pressed="true"] {
+  color: var(--text); border-color: var(--on);
+  background: color-mix(in oklab, var(--on) 16%, var(--panel));
+}
+
+/* Preset satırındaki ayırıcı */
+.divider { flex: none; width: 1px; height: 20px; background: var(--edge); }
+
+.strip { display: flex; gap: 8px; margin-top: 8px; }
+.cell {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  padding: 7px 9px; background: var(--panel);
+  border: 1px solid var(--edge); border-radius: var(--r);
+}
+.cap {
+  font-size: 9px; font-weight: 600; letter-spacing: .16em;
+  color: var(--dim); white-space: nowrap;
+}
+
+/* ---- LED'li push button ---- */
+.led-btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r);
+  color: var(--dim); font: inherit; font-size: 10px; font-weight: 600; letter-spacing: .1em;
+  cursor: pointer; white-space: nowrap;
+}
+.led-btn.small { padding: 4px 8px; }
+.led-btn:hover:not(:disabled) { color: var(--text); border-color: var(--alt); }
+.led-btn:active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .4); }
+.led-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.led-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.led-btn[aria-checked="true"] {
+  color: var(--text);
+  border-color: var(--on);
+  background: color-mix(in oklab, var(--on) 16%, var(--panel));
+}
+.led {
+  width: 8px; height: 8px; border-radius: 99px; flex: none;
+  background: transparent;
+  /* Sönük LED sadece renkle değil, biçimle de ayrışsın: boş halka. */
+  border: 1.5px solid var(--led-off);
+}
+.led-btn[aria-checked="true"] .led {
+  background: var(--on); border-color: var(--on);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--on) 30%, transparent), 0 0 9px var(--on);
+}
+
+.btn {
+  padding: 6px 12px; background: var(--panel); border: 1px solid var(--edge);
+  border-radius: var(--r); color: var(--text); font: inherit; font-size: 10px;
+  font-weight: 600; letter-spacing: .1em; cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: color-mix(in oklab, var(--panel) 86%, var(--text)); }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn:disabled { border-style: dashed; color: var(--dim); opacity: .6; cursor: not-allowed; }
+.btn.icon { padding: 4px 7px; font-size: 11px; line-height: 1; }
+
+select {
+  background: var(--sunk); border: 1px solid var(--edge); border-radius: var(--r);
+  color: var(--text); font: inherit; font-size: 10px; padding: 3px 4px;
+}
+select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+input[type="text"] {
+  flex: 1; min-width: 60px; padding: 4px 7px;
+  background: var(--sunk); border: 1px solid var(--edge); border-radius: var(--r);
+  color: var(--text); font-family: var(--mono); font-size: 10px;
+}
+input[type="text"]::placeholder { color: var(--dim); }
+input[type="text"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+#cell-preset select { flex: 1; min-width: 0; }
+/* SPECTRUM tuşu yer aldı: ad kutusu daralsın, seçici genişliğini korusun. */
+#cell-preset input[type="text"] { flex: 0 1 84px; min-width: 52px; }
+
+/* ---- Slider ---- */
+.ctl { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.ctl > label { color: var(--dim); font-size: 10px; white-space: nowrap; }
+.ctl output {
+  font-family: var(--mono); font-size: 10px; min-width: 56px; text-align: right;
+}
+.ctl.disabled { opacity: .38; }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; min-width: 40px; height: 18px; background: transparent; cursor: pointer; margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 99px; background: var(--sunk); border: 1px solid var(--edge);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px; height: 16px; margin-top: -7px;
+  border-radius: calc(var(--r) - 1px);
+  background: var(--text); border: 1px solid var(--edge);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+input[type="range"]:hover::-webkit-slider-thumb { background: var(--on); }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--focus); }
+input[type="range"][disabled] { cursor: not-allowed; }
+input[type="range"][disabled]::-webkit-slider-thumb {
+  /* Devre dışı hal yalnızca renkle değil, kesikli kenarla da ayrışıyor. */
+  background: var(--dim); border-style: dashed; box-shadow: none;
+}
+input[type="range"][disabled]::-webkit-slider-runnable-track { opacity: .5; }
+
+.clip-led {
+  padding: 2px 6px; border-radius: calc(var(--r) - 1px);
+  font-family: var(--mono); font-size: 8px; font-weight: 700; letter-spacing: .08em;
+  color: var(--dim); background: var(--sunk); border: 1px solid var(--edge); opacity: .65;
+}
+.clip-led.on {
+  color: var(--bg); background: var(--warn); border-color: var(--warn); opacity: 1;
+}
+
+/* ---- Bildirim ---- */
+.error {
+  margin: 0 0 8px; padding: 6px 9px;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--warn) 12%, var(--panel));
+  border: 1px solid color-mix(in oklab, var(--warn) 45%, var(--edge));
+  border-left: 3px solid var(--warn);
+  color: var(--text); font-family: var(--mono); font-size: 10px;
+}
+.error.info {
+  background: color-mix(in oklab, var(--alt) 12%, var(--panel));
+  border-color: color-mix(in oklab, var(--alt) 45%, var(--edge));
+  border-left-color: var(--alt);
+}
+
+/* ---- Yakalı sekme çipleri ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 210px;
+  height: 20px; padding: 0 3px 0 8px;
+  background: var(--sunk); border-radius: var(--r);
+  border: 1px solid color-mix(in oklab, var(--on) 40%, var(--edge));
+  color: var(--text); font-size: 10px;
+}
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip button {
+  flex: none; width: 24px; height: 16px; padding: 0; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: calc(var(--r) - 1px);
+  background: transparent; color: var(--dim); font: inherit; font-size: 11px; cursor: pointer;
+}
+.chip button:hover {
+  background: color-mix(in oklab, var(--warn) 22%, var(--sunk));
+  color: var(--text); border-color: var(--warn);
+}
+.chip button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/*
+  Eğri bir canvas; ekran okuyucu içeriğini göremiyor. Seçili noktanın
+  değerleri buradan sesli olarak bildiriliyor.
+*/
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

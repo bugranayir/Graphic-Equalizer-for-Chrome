@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Graphic Equalizer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div class="brand">
+        <h1>Graphic Equalizer</h1>
+        <span class="by">by fatbird Studios</span>
+      </div>
+      <span id="site" class="site">—</span>
+      <button id="clear" class="btn" type="button" title="Tüm bantları ve filtreleri varsayılana döndür">CLEAR</button>
+      <button id="power" class="led-btn" type="button" role="switch" aria-checked="false" disabled>
+        <span class="led" aria-hidden="true"></span><span id="power-label">ENABLE</span>
+      </button>
+    </header>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section class="strip" id="strip-tabs" hidden>
+      <div class="cell wide" id="cell-tabs"></div>
+    </section>
+
+    <section class="stage" id="stage">
+      <canvas id="curve" class="curve" tabindex="0"
+              aria-label="Frekans cevabı editörü. 1, 2, 3 ile nokta, H ve L ile filtreleri seç; ok tuşlarıyla ayarla, Enter ile ayar panelini aç."></canvas>
+
+      <div class="out">
+        <span class="cap">OUT</span>
+        <div class="fader">
+          <canvas id="meter" class="meter"></canvas>
+          <input id="trim" class="trim" type="range" aria-label="Output trim" />
+        </div>
+        <output id="trim-val" class="trim-val">0.0 dB</output>
+        <span id="clip" class="clip-led" title="Clip">CLIP</span>
+      </div>
+
+      <div id="node-pop" class="node-pop" role="dialog" aria-label="Nokta ayarları" hidden></div>
+    </section>
+
+    <section class="strip">
+      <div class="cell wide" id="cell-preset"></div>
+    </section>
+
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
