@@ -4,7 +4,9 @@ A real parametric EQ for whatever is playing in your browser tab.
 
 Chrome gives you one volume slider. This starts where that ends.
 
-**[Install from the Chrome Web Store](STORE_URL)**
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/aimaiajbcklekcopdmkeigdpgjpnbpkd)**
+
+![Graphic Equalizer](screenshot.png)
 
 ---
 
