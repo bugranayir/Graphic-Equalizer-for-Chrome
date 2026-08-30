@@ -6,6 +6,8 @@ Chrome gives you one volume slider. This starts where that ends.
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/aimaiajbcklekcopdmkeigdpgjpnbpkd)**
 
+Requires Chrome 116 or newer.
+
 ![Graphic Equalizer](screenshot.png)
 
 ---
@@ -82,25 +84,6 @@ Full policy: [PRIVACY.md](PRIVACY.md)
   does not allow it.
 - DRM-protected content may come through silent.
 - You press Enable once per tab. Chrome does not allow automatic capture.
-
-## Building
-
-No build step — the extension is plain ES modules.
-
-```
-git clone https://github.com/bugranayir/Graphic-Equalizer-for-Chrome.git
-```
-
-In Chrome: open `chrome://extensions`, turn on **Developer mode**, choose
-**Load unpacked** and select the folder.
-
-To produce a Web Store package:
-
-```
-./package.sh
-```
-
-Requires Chrome 116 or newer.
 
 ## License
 
